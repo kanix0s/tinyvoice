@@ -41,7 +41,7 @@ Choose **Shortcut → Record Custom Shortcut…**, press a key with Control, Opt
 
 Check **Toggle recording** to press once to start and again to stop and transcribe. You can also choose **Stop and transcribe** or **Cancel dictation** while recording. Uncheck the option to return to hold-to-talk. The app remembers the shortcut and mode between launches.
 
-The default model lookup checks ~/Library/Application Support/TinyVoice/Models/ggml-tiny.en-q5_1.bin and then Models/ggml-tiny.en-q5_1.bin beside the app. An explicit menu selection takes precedence. Moving only the app may require reselecting the model. English is the current app language. No history database, analytics, audio recordings on disk or listener is created by TinyVoice.
+The default model lookup checks ~/Library/Application Support/TinyVoice/Models/ggml-tiny.en-q5_1.bin and then Models/ggml-tiny.en-q5_1.bin beside the app. An explicit menu selection takes precedence. Moving only the app may require reselecting the model. To dictate in French, German, Italian, Japanese, Mandarin Chinese, Portuguese, or Spanish, run `macos/TinyVoice/model.sh --multilingual` from the repository root. Add `--install` for an app installed in Applications. Select the spoken language from **Dictation Language**. TinyVoice looks for `ggml-tiny-q5_1.bin` in the same model directories, and remembers custom model selections separately for English and multilingual dictation. Non-English dictation uses the speech model's transcript directly. English formatting and optional Apple Intelligence cleanup apply to English dictation. No history database, analytics, audio recordings on disk or listener is created by TinyVoice.
 
 ## Verify
 

@@ -15,9 +15,9 @@ final class Worker {
     private let input = Pipe()
     private let output = Pipe()
 
-    func start(_ pcm: Data, model: String, cleanup: Bool, finished: @escaping (Transcript?) -> Void) throws {
+    func start(_ pcm: Data, model: String, language: String = "en", cleanup: Bool, finished: @escaping (Transcript?) -> Void) throws {
         process.executableURL = Self.helper("tinyvoice-core")
-        var args = ["-pcm", "-json", "-model", model, "-whisper", Self.helper("whisper-cli").path]
+        var args = ["-pcm", "-json", "-model", model, "-lang", language, "-whisper", Self.helper("whisper-cli").path]
         if cleanup { args += ["-cleanup", Self.helper("apple-cleanup").path] }
         process.arguments = args
         process.standardInput = input

@@ -60,6 +60,9 @@ func (w Whisper) Transcribe(ctx context.Context, audio io.Reader, language strin
 	if err != nil {
 		return "", fmt.Errorf("%s: %w %s", exe, err, strings.TrimSpace(diagnostics.String()))
 	}
+	if lang != "en" && lang != "auto" && strings.Contains(diagnostics.String(), "model is not multilingual") {
+		return "", errors.New("a multilingual whisper.cpp model is required for this language")
+	}
 	// Some whisper-cli versions skip unreadable inputs with exit status zero.
 	text := strings.TrimSpace(string(data))
 	if text == "" {

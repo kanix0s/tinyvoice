@@ -67,9 +67,15 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard shortcutReady else { return "Shortcut unavailable · choose another" }
         return toggleMode ? "Press " + selection.title + " to start or stop" : "Hold " + selection.title + " to dictate"
     }
+    private static let languages = [
+        ("en", "English"), ("fr", "French"), ("de", "German"), ("it", "Italian"),
+        ("ja", "Japanese"), ("zh", "Mandarin Chinese"), ("pt", "Portuguese"), ("es", "Spanish"),
+    ]
+    private var language: String { defaults.string(forKey: "dictationLanguage") ?? "en" }
+    private var modelKey: String { language == "en" ? "model" : "multilingualModel" }
     private var model: String {
-        if let saved = defaults.string(forKey: "model") { return saved }
-        let filename = "ggml-tiny.en-q5_1.bin"
+        if let saved = defaults.string(forKey: modelKey) { return saved }
+        let filename = language == "en" ? "ggml-tiny.en-q5_1.bin" : "ggml-tiny-q5_1.bin"
         let local = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("TinyVoice/Models/" + filename)
         if FileManager.default.isReadableFile(atPath: local.path) { return local.path }
@@ -77,6 +83,7 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private var hasModel: Bool { FileManager.default.isReadableFile(atPath: model) }
     private var cleanup: Bool {
+        guard language == "en" else { return false }
         if #available(macOS 27, *) { return defaults.bool(forKey: "cleanup") }
         return false
     }
@@ -152,6 +159,11 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         _ = row(hasModel ? "Model: " + URL(fileURLWithPath: model).lastPathComponent + "…" : "Choose speech model…",
                 #selector(chooseModel), enabled: job == nil)
+        let languages = submenu("Dictation Language")
+        for (code, title) in Self.languages {
+            row(title, #selector(selectLanguage(_:)), in: languages,
+                checked: code == language).representedObject = code
+        }
         let inputs = submenu("Microphone")
         let uid = defaults.string(forKey: "device")
         _ = row("System default", #selector(selectDevice(_:)), in: inputs, checked: uid == nil)
@@ -167,7 +179,9 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
         keys.addItem(.separator())
         _ = row("Record Custom Shortcut…", #selector(recordShortcut), in: keys)
         _ = row("Toggle recording", #selector(changeMode), checked: toggleMode, enabled: job == nil)
-        if #available(macOS 27, *) {
+        if language != "en" {
+            _ = row("Apple Intelligence cleanup is available for English dictation")
+        } else if #available(macOS 27, *) {
             _ = row("Clean up speech with Apple Intelligence", #selector(toggleCleanup), checked: cleanup, enabled: job == nil)
         } else { _ = row("Speech cleanup requires macOS 27") }
         menu.addItem(.separator())
@@ -221,14 +235,29 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
         defaults.set(!cleanup, forKey: "cleanup")
         status(cleanup ? "Cleanup on · original used if unavailable" : "")
     }
+    @objc private func selectLanguage(_ sender: NSMenuItem) {
+        guard job == nil, let code = sender.representedObject as? String else { return }
+        defaults.set(code, forKey: "dictationLanguage")
+        status(hasModel ? "" : missingModelMessage)
+    }
+    private var missingModelMessage: String {
+        language == "en" ? "Choose a speech model in the menu"
+            : "Install a multilingual model with model.sh --multilingual or choose one in the menu"
+    }
     @objc private func chooseModel() {
+        guard job == nil else { return }
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
-        panel.message = "Choose a local whisper.cpp GGML model (.bin)"
+        panel.message = language == "en" ? "Choose a local whisper.cpp GGML model (.bin)"
+            : "Choose a multilingual whisper.cpp GGML model (.bin)"
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let file = panel.url else { return }
         guard file.pathExtension.lowercased() == "bin" else { status("Select a .bin file"); return }
-        defaults.set(file.path, forKey: "model")
+        if language != "en", file.lastPathComponent.lowercased().contains(".en") {
+            status("Choose a multilingual model for this language")
+            return
+        }
+        defaults.set(file.path, forKey: modelKey)
         status("")
     }
     @objc private func microphone() {
@@ -250,7 +279,7 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let action = press.handle(pressed: pressed, toggle: mode, recording: recording != nil) else { return }
         if action == .stop { finish(); return }
         guard job == nil else { return }
-        guard hasModel else { status("Choose a speech model in the menu"); return }
+        guard hasModel else { status(missingModelMessage); return }
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
             status("Microphone access required")
             if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined { microphone() }
@@ -300,7 +329,7 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let task = Worker()
             self.worker = task
             do {
-                try task.start(pcm, model: self.model, cleanup: self.cleanup) { [weak self] result in
+                try task.start(pcm, model: self.model, language: self.language, cleanup: self.cleanup) { [weak self] result in
                     guard let self, self.job == id else { return }
                     self.complete(result, error: "No transcript · check audio and model")
                 }
