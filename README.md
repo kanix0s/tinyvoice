@@ -85,12 +85,12 @@ To transcribe a recording, use the bundled worker after building the app and dow
 ```sh
 helpers=build/TinyVoice.app/Contents/Helpers
 export TINYVOICE_MODEL="$PWD/build/Models/ggml-tiny-q5_1.bin"
-"$helpers/tinyvoice-core" -whisper "$helpers/whisper-cli" -pcm testdata/speech-model-check.pcm
+"$helpers/tinyvoice-core" -whisper "$helpers/whisper-cli" -pcm tests/testdata/speech-model-check.pcm
 ```
 
 For a standalone CLI, put `whisper-cli` on PATH or specify `-whisper`. Omit the filename for stdin. Use `-pcm` only for raw 16 kHz mono signed 16-bit little-endian audio. The default language is English. With a multilingual model, use `-lang` for other languages or `auto` for detection.
 
-Go callers can use `Dictation.Run` for text, `Dictation.Dictate` to retain the original alongside the cleaned text, or `Normalize` for formatting alone. English formatting uses the embedded [emoji catalog](resources/emoji-en.json) and is tested against [normalization fixtures](testdata/normalization.json).
+Go callers can use `Dictation.Run` for text, `Dictation.Dictate` to retain the original alongside the cleaned text, or `Normalize` for formatting alone. English formatting uses the embedded [emoji catalog](resources/emoji-en.json) and is tested against [normalization fixtures](tests/testdata/normalization.json).
 
 ## License and attribution
 

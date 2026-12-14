@@ -1,4 +1,4 @@
-package tinyvoice
+package tests
 
 import (
 	"bytes"
@@ -6,8 +6,11 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/kanix0s/tinyvoice"
 )
 
 type transcript string
@@ -18,7 +21,7 @@ func (s transcript) Transcribe(context.Context, io.Reader, string) (string, erro
 
 func TestDictation(t *testing.T) {
 	failed := errors.New("offline")
-	d := Dictation{Recognizer: transcript("five euros literal fire emoji"), Language: "en-GB"}
+	d := tinyvoice.Dictation{Recognizer: transcript("five euros literal fire emoji"), Language: "en-GB"}
 	for _, tc := range []struct {
 		clean   string
 		failure error
@@ -48,12 +51,12 @@ func TestDictation(t *testing.T) {
 
 func TestPCM(t *testing.T) {
 	for _, bad := range [][]byte{nil, {1}} {
-		if _, err := PCM(bad); err == nil {
+		if _, err := tinyvoice.PCM(bad); err == nil {
 			t.Error("accepted invalid samples")
 		}
 	}
 	samples := []byte{1, 2, 3, 4}
-	stream, err := PCM(samples)
+	stream, err := tinyvoice.PCM(samples)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,15 +75,18 @@ func TestLocalWhisper(t *testing.T) {
 	if model == "" {
 		t.Skip("no test model configured")
 	}
+	if !filepath.IsAbs(model) {
+		model = filepath.Join("..", model)
+	}
 	samples, err := os.ReadFile("testdata/speech-model-check.pcm")
 	if err != nil {
 		t.Fatal(err)
 	}
-	audio, err := PCM(samples)
+	audio, err := tinyvoice.PCM(samples)
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := Dictation{Recognizer: Whisper{Model: model}, Language: "en"}
+	d := tinyvoice.Dictation{Recognizer: tinyvoice.Whisper{Model: model}, Language: "en"}
 	got, err := d.Run(context.Background(), audio)
 	if err != nil {
 		t.Fatal(err)

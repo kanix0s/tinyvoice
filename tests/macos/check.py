@@ -9,12 +9,12 @@ import tempfile
 import time
 import re
 
-root = Path(__file__).resolve().parents[3]
+root = Path(__file__).resolve().parents[2]
 app = root / 'build/TinyVoice.app'
 helpers = app / 'Contents/Helpers'
 apple = helpers / 'apple-cleanup'
 model = root / 'build/Models/ggml-tiny-q5_1.bin'
-sample = (root / 'testdata/speech-model-check.pcm').read_bytes()
+sample = (root / 'tests/testdata/speech-model-check.pcm').read_bytes()
 
 def run(audio, recognition, cleanup=None, pcm=False, language="en"):
     args = [helpers/'tinyvoice-core', '-json', '-model', model, '-whisper', recognition, '-lang', language]

@@ -48,11 +48,11 @@ TinyVoice uses the multilingual `ggml-tiny-q5_1.bin` for every language by defau
 ```sh
 go test -race ./...
 go vet ./...
-swiftc -parse-as-library macos/TinyVoice/App/Binding.swift macos/TinyVoice/Tests/ShortcutTests.swift -o build/shortcut-tests
+swiftc -parse-as-library macos/TinyVoice/App/Binding.swift tests/macos/ShortcutTests.swift -o build/shortcut-tests
 build/shortcut-tests
-build/TinyVoice.app/Contents/MacOS/TinyVoice --self-test "$PWD/build/Models/ggml-tiny-q5_1.bin" "$PWD/testdata/speech-model-check.pcm"
-python3 macos/TinyVoice/Tests/check.py
-python3 macos/TinyVoice/Tests/check.py --apple
+build/TinyVoice.app/Contents/MacOS/TinyVoice --self-test "$PWD/build/Models/ggml-tiny-q5_1.bin" "$PWD/tests/testdata/speech-model-check.pcm"
+python3 tests/macos/check.py
+python3 tests/macos/check.py --apple
 ```
 
 Append --cleanup to the app self-test to require Apple inference. The Python suite exercises the signed worker and simulated failures. Its --apple mode also requires Apple Intelligence and scores 60 synthetic cases using expected words, ignoring capitalization and most punctuation. Fifty are variations on ten templates. This checks regressions, not general recognition accuracy or real-world editing quality.
