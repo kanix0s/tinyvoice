@@ -68,6 +68,7 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return toggleMode ? "Press " + selection.title + " to start or stop" : "Hold " + selection.title + " to dictate"
     }
     private static let languages = [
+        ("auto", "Auto Detect (Experimental)"),
         ("en", "English"), ("fr", "French"), ("de", "German"), ("it", "Italian"),
         ("ja", "Japanese"), ("zh", "Mandarin Chinese"), ("pt", "Portuguese"), ("es", "Spanish"),
     ]
@@ -75,7 +76,10 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var modelKey: String { language == "en" ? "model" : "multilingualModel" }
     private var model: String {
         if let saved = defaults.string(forKey: modelKey) { return saved }
-        let filename = language == "en" ? "ggml-tiny.en-q5_1.bin" : "ggml-tiny-q5_1.bin"
+        let filename = "ggml-tiny-q5_1.bin"
+        if let bundled = Bundle.main.url(forResource: "ggml-tiny-q5_1", withExtension: "bin") {
+            return bundled.path
+        }
         let local = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("TinyVoice/Models/" + filename)
         if FileManager.default.isReadableFile(atPath: local.path) { return local.path }
@@ -159,6 +163,9 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         _ = row(hasModel ? "Model: " + URL(fileURLWithPath: model).lastPathComponent + "…" : "Choose speech model…",
                 #selector(chooseModel), enabled: job == nil)
+        if defaults.string(forKey: modelKey) != nil {
+            _ = row("Use Default Speech Model", #selector(resetModel), enabled: job == nil)
+        }
         let languages = submenu("Dictation Language")
         for (code, title) in Self.languages {
             row(title, #selector(selectLanguage(_:)), in: languages,
@@ -241,8 +248,12 @@ final class TinyVoice: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status(hasModel ? "" : missingModelMessage)
     }
     private var missingModelMessage: String {
-        language == "en" ? "Choose a speech model in the menu"
-            : "Install a multilingual model with model.sh --multilingual or choose one in the menu"
+        "Install the default model with model.sh or choose a speech model in the menu"
+    }
+    @objc private func resetModel() {
+        guard job == nil else { return }
+        defaults.removeObject(forKey: modelKey)
+        status(hasModel ? "" : missingModelMessage)
     }
     @objc private func chooseModel() {
         guard job == nil else { return }

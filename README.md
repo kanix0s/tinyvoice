@@ -6,12 +6,12 @@ TinyVoice is a free, GPLv3-licensed menu bar app for offline dictation on Apple 
 
 | App | Approximate Mac installer size | Cost and source | Dictation |
 | --- | --- | --- | --- |
-| **TinyVoice** | **2.1 MB DMG**, 4.5 MiB app on disk, plus a separate 32 MB speech model | Free and open source under [GPLv3](LICENSE) | Multilingual speech recognition runs on-device |
+| **TinyVoice** | **2.1 MB slim DMG**, or about **34 MB** with the model included | Free and open source under [GPLv3](LICENSE) | Multilingual speech recognition runs on-device |
 | **Wispr Flow** | [About 303 MB DMG](https://opennavo.com/apps/wispr-flow) | Proprietary, with a [free tier and paid plans](https://wisprflow.ai/pricing) | Dictation across Mac, Windows, iOS, and Android |
 | **FluidVoice** | [About 80 MB DMG for v1.6.13](https://fluidvoice.org/download/), plus separate model downloads | Free and [open source under GPLv3](https://github.com/altic-dev/FluidVoice), the upstream project for TinyVoice | On-device dictation with a wider choice of speech models |
 | **FlowVoice by Dots Lab** | Mac installer size unverified | [Free and open source](https://dotsstudio.io/lab/flowvoice/) | Uses hosted speech recognition and learns from corrections |
 
-Installer sizes vary by release. TinyVoice figures come from a local build with the quantized `tiny.en` model. The DMG excludes the model.
+Installer sizes vary by release. The default multilingual Whisper Tiny model is about 32 MB.
 
 ## Build and install on macOS
 
@@ -27,11 +27,11 @@ macos/TinyVoice/model.sh
 open build/TinyVoice.app
 ```
 
-The build downloads and verifies whisper.cpp. The model script downloads and verifies the English speech model. If you already have a compatible whisper.cpp GGML model, skip the model script and select your model from the TinyVoice menu.
+The build downloads and verifies whisper.cpp. The model script downloads and verifies the multilingual speech model. If you already have a compatible whisper.cpp GGML model, skip the model script and select your model from the TinyVoice menu.
 
 ### Install in Applications
 
-From the repository root, build a DMG and install the English model into your user Library.
+From the repository root, build a slim DMG and install the multilingual model into your user Library.
 
 ```sh
 macos/TinyVoice/dmg.sh
@@ -45,24 +45,29 @@ Allow **Microphone** access when prompted. For automatic paste, enable TinyVoice
 
 ### Install with Homebrew
 
-The [local cask](Casks/tinyvoice.rb) installs the DMG you build from this checkout. From the repository root, stage the cask and the verified DMG in a local Homebrew tap.
+The [local cask](Casks/tinyvoice.rb) installs TinyVoice with whisper.cpp and the default multilingual model bundled. From the repository root, build and stage the model-inclusive DMG in a local Homebrew tap.
 
 ```sh
-macos/TinyVoice/dmg.sh
+macos/TinyVoice/dmg.sh --with-model
 tinyvoice_tap="$(brew --repository kanix0s/tinyvoice)"
 mkdir -p "$tinyvoice_tap/Casks" "$tinyvoice_tap/build"
 cp Casks/tinyvoice.rb "$tinyvoice_tap/Casks/"
-cp build/TinyVoice.dmg "$tinyvoice_tap/build/"
+cp build/TinyVoice-with-model.dmg "$tinyvoice_tap/build/"
 brew trust --cask kanix0s/tinyvoice/tinyvoice
 brew install --cask kanix0s/tinyvoice/tinyvoice
-macos/TinyVoice/model.sh --install
 ```
 
-Launch **TinyVoice** from Applications and grant the permissions described above. For a later local build, repeat the build and copy steps, run `brew fetch --force --cask kanix0s/tinyvoice/tinyvoice` to refresh Homebrew’s cache, then run `brew reinstall --cask kanix0s/tinyvoice/tinyvoice`.
+Launch **TinyVoice** from Applications and grant the permissions described above. If macOS blocks the ad hoc-signed app you built, open **System Settings → Privacy & Security → Open Anyway** after the first launch attempt. [Apple’s instructions](https://support.apple.com/en-us/102445)
 
-### Dictate in another language
+For a later local build, repeat the build and copy steps, run `brew fetch --force --cask kanix0s/tinyvoice/tinyvoice`, then run `brew reinstall --cask kanix0s/tinyvoice/tinyvoice`.
 
-Run `macos/TinyVoice/model.sh --multilingual` for the app in the build directory, or `macos/TinyVoice/model.sh --multilingual --install` for the app in Applications. This downloads a separate 32 MB model that works across languages. Choose French, German, Italian, Japanese, Mandarin Chinese, Portuguese, or Spanish from **Dictation Language**. Switch back to English to use the English model and English text formatting. Optional Apple Intelligence cleanup is available for English dictation.
+### Choose a language or model
+
+Select your spoken language from **Dictation Language**. The default model supports English, French, German, Italian, Japanese, Mandarin Chinese, Portuguese, and Spanish. English formatting and optional Apple Intelligence cleanup follow the English language selection.
+
+Choose **Auto Detect (Experimental)** to let the multilingual model identify the language once per recording. It pastes the speech model’s transcript directly. For short clips or recordings that switch languages, selecting the language manually can improve reliability.
+
+Click the **Model** row to load a custom whisper.cpp GGML `.bin` file. TinyVoice remembers separate custom choices for English and other languages. Choose **Use Default Speech Model** to clear the current override. For the previous English-only model, run `macos/TinyVoice/model.sh --english --install` and select it from the menu.
 
 ## Use the Go core
 
@@ -79,7 +84,7 @@ To transcribe a recording, use the bundled worker after building the app and dow
 
 ```sh
 helpers=build/TinyVoice.app/Contents/Helpers
-export TINYVOICE_MODEL="$PWD/build/Models/ggml-tiny.en-q5_1.bin"
+export TINYVOICE_MODEL="$PWD/build/Models/ggml-tiny-q5_1.bin"
 "$helpers/tinyvoice-core" -whisper "$helpers/whisper-cli" -pcm testdata/speech-model-check.pcm
 ```
 

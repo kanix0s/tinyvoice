@@ -4,7 +4,7 @@ This independent menu bar app uses the Go core, a CPU-only build of whisper.cpp 
 
 ## Build from the repository root
 
-Use the macOS 27 SDK and Swift 6.4 command line tools, plus Go 1.22 or newer. The first build fetches and verifies whisper.cpp 1.7.6. The optional second command fetches and verifies a 31 MiB English model. Both are cached under the ignored build directory.
+Use the macOS 27 SDK and Swift 6.4 command line tools, plus Go 1.22 or newer. The first build fetches and verifies whisper.cpp 1.7.6. The optional second command fetches and verifies a 31 MiB multilingual model. Both are cached under the ignored build directory.
 
 ```sh
 macos/TinyVoice/build.sh
@@ -24,7 +24,7 @@ macos/TinyVoice/model.sh --install
 open build/TinyVoice.dmg
 ```
 
-The first command rebuilds and verifies the app, packages it with an Applications shortcut and checks the disk image. The second installs the verified English model in `~/Library/Application Support/TinyVoice/Models/` without overwriting an existing model. Skip it if you use your own model. The DMG contains only the app and the shortcut.
+The first command rebuilds and verifies the app, packages it with an Applications shortcut and checks the disk image. The second installs the verified multilingual model in `~/Library/Application Support/TinyVoice/Models/` without overwriting an existing model. Skip it if you use your own model. The slim DMG contains the app and the shortcut. Use `macos/TinyVoice/dmg.sh --with-model` to create `build/TinyVoice-with-model.dmg` with the verified model bundled. You can skip the separate model install for that DMG.
 
 Quit any running copy of TinyVoice. Drag **TinyVoice.app** onto **Applications**, eject the disk image and launch TinyVoice from Applications. If you previously selected a model in the build directory, choose the installed model from the menu before deleting that directory. Use Command-Shift-G in the file picker to enter the folder path above. This local package is ad hoc signed by default and isn't notarized for public distribution.
 
@@ -41,7 +41,7 @@ Choose **Shortcut → Record Custom Shortcut…**, press a key with Control, Opt
 
 Check **Toggle recording** to press once to start and again to stop and transcribe. You can also choose **Stop and transcribe** or **Cancel dictation** while recording. Uncheck the option to return to hold-to-talk. The app remembers the shortcut and mode between launches.
 
-The default model lookup checks ~/Library/Application Support/TinyVoice/Models/ggml-tiny.en-q5_1.bin and then Models/ggml-tiny.en-q5_1.bin beside the app. An explicit menu selection takes precedence. Moving only the app may require reselecting the model. To dictate in French, German, Italian, Japanese, Mandarin Chinese, Portuguese, or Spanish, run `macos/TinyVoice/model.sh --multilingual` from the repository root. Add `--install` for an app installed in Applications. Select the spoken language from **Dictation Language**. TinyVoice looks for `ggml-tiny-q5_1.bin` in the same model directories, and remembers custom model selections separately for English and multilingual dictation. Non-English dictation uses the speech model's transcript directly. English formatting and optional Apple Intelligence cleanup apply to English dictation. No history database, analytics, audio recordings on disk or listener is created by TinyVoice.
+TinyVoice uses the multilingual `ggml-tiny-q5_1.bin` for every language by default. An explicit menu selection takes precedence. Otherwise, the app checks for the bundled model, then the model under `~/Library/Application Support/TinyVoice/Models/`, then `Models/` beside the app. Use **Dictation Language** to select the spoken language. The app remembers custom model selections separately for English and multilingual dictation. **Use Default Speech Model** clears the override for the current language group. Non-English dictation uses the speech model's transcript directly. English formatting and optional Apple Intelligence cleanup apply when **English** is selected. **Auto Detect (Experimental)** uses a multilingual model to identify one language per recording and returns the transcript directly. No history database, analytics, audio recordings on disk or listener is created by TinyVoice.
 
 ## Verify
 
@@ -50,7 +50,7 @@ go test -race ./...
 go vet ./...
 swiftc -parse-as-library macos/TinyVoice/App/Binding.swift macos/TinyVoice/Tests/ShortcutTests.swift -o build/shortcut-tests
 build/shortcut-tests
-build/TinyVoice.app/Contents/MacOS/TinyVoice --self-test "$PWD/build/Models/ggml-tiny.en-q5_1.bin" "$PWD/testdata/speech-model-check.pcm"
+build/TinyVoice.app/Contents/MacOS/TinyVoice --self-test "$PWD/build/Models/ggml-tiny-q5_1.bin" "$PWD/testdata/speech-model-check.pcm"
 python3 macos/TinyVoice/Tests/check.py
 python3 macos/TinyVoice/Tests/check.py --apple
 ```

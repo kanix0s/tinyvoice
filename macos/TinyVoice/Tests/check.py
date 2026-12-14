@@ -13,11 +13,11 @@ root = Path(__file__).resolve().parents[3]
 app = root / 'build/TinyVoice.app'
 helpers = app / 'Contents/Helpers'
 apple = helpers / 'apple-cleanup'
-model = root / 'build/Models/ggml-tiny.en-q5_1.bin'
+model = root / 'build/Models/ggml-tiny-q5_1.bin'
 sample = (root / 'testdata/speech-model-check.pcm').read_bytes()
 
-def run(audio, recognition, cleanup=None, pcm=False):
-    args = [helpers/'tinyvoice-core', '-json', '-model', model, '-whisper', recognition]
+def run(audio, recognition, cleanup=None, pcm=False, language="en"):
+    args = [helpers/'tinyvoice-core', '-json', '-model', model, '-whisper', recognition, '-lang', language]
     if cleanup:
         args.extend(['-cleanup', cleanup])
     if pcm:
@@ -107,6 +107,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 continue
             raise AssertionError(f'{stage} child survived cancellation')
     if model.exists():
+        auto = run(sample, helpers/'whisper-cli', pcm=True, language="auto")
+        assert "lazy dog" in auto["text"].lower() and auto["text"] == auto["original"], auto
         check = run(sample,helpers/'whisper-cli',apple if '--apple' in sys.argv else None,True)
         print(check,flush=True)
         assert 'lazy dog' in check['text'].lower()
