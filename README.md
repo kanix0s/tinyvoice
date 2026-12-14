@@ -1,22 +1,47 @@
 # TinyVoice
 
-TinyVoice is a local dictation tool for Apple Silicon Macs. Hold **Control + Option + Space** to record, then release to transcribe and paste. The menu bar app can optionally clean up speech with Apple Intelligence.
+TinyVoice is a free, GPLv3-licensed menu bar app for offline English dictation on Apple Silicon Macs. Hold **Control + Option + Space**, speak, then release to transcribe and paste into the focused app. TinyVoice runs whisper.cpp on your Mac and formats spoken numbers, currencies, and emoji. Optional on-device Apple Intelligence cleanup can polish the transcript. Dictation requires no account, API key, or subscription.
 
-## Run the macOS app
+## How it compares
 
-Build with Go 1.22 or newer and Swift 6.4 command line tools with the macOS 27 SDK. Plain dictation runs on macOS 15 or newer. On-device cleanup requires macOS 27 and Apple Intelligence.
+| App | Approximate Mac installer size | Cost and source | Dictation |
+| --- | --- | --- | --- |
+| **TinyVoice** | **2.1 MB DMG**, 4.5 MiB app on disk, plus a separate 32 MB English model | Free and open source under [GPLv3](LICENSE) | English speech recognition runs on-device |
+| **Wispr Flow** | [About 303 MB DMG](https://opennavo.com/apps/wispr-flow) | Proprietary, with a [free tier and paid plans](https://wisprflow.ai/pricing) | Dictation across Mac, Windows, iOS, and Android |
+| **FluidVoice** | [About 80 MB DMG for v1.6.13](https://fluidvoice.org/download/), plus separate model downloads | Free and [open source under GPLv3](https://github.com/altic-dev/FluidVoice), the upstream project for TinyVoice | On-device dictation with a wider choice of speech models |
+| **FlowVoice by Dots Lab** | Mac installer size unverified | [Free and open source](https://dotsstudio.io/lab/flowvoice/) | Uses hosted speech recognition and learns from corrections |
+
+Installer sizes vary by release. TinyVoice figures come from a local build with the quantized `tiny.en` model. The DMG excludes the model.
+
+## Build and install on macOS
+
+Use an **Apple Silicon Mac** (M1 or later), **Go 1.22 or later**, and Apple command-line tools with **Swift 6.4 and the macOS 27 SDK**. The built app runs on **macOS 15 or later**. Optional cleanup requires macOS 27 and an available on-device Apple Intelligence model.
+
+### Build and run from source
 
 ```sh
+git clone https://github.com/kanix0s/tinyvoice.git
+cd tinyvoice
 macos/TinyVoice/build.sh
 macos/TinyVoice/model.sh
 open build/TinyVoice.app
 ```
 
-The first build downloads and verifies whisper.cpp. The optional model script downloads a small English model. You can also choose a local whisper.cpp model from the menu.
+The build downloads and verifies whisper.cpp. The model script downloads and verifies the English speech model. If you already have a compatible whisper.cpp GGML model, skip the model script and select your model from the TinyVoice menu.
 
-To build a drag-and-drop installer, see [Install from a DMG](macos/TinyVoice/README.md#install-from-a-dmg).
+### Install in Applications
 
-See the [macOS guide](macos/TinyVoice/README.md) for permissions, cleanup, shortcuts and verification.
+From the repository root, build a DMG and install the English model into your user Library.
+
+```sh
+macos/TinyVoice/dmg.sh
+macos/TinyVoice/model.sh --install
+open build/TinyVoice.dmg
+```
+
+Quit any running copy of TinyVoice, drag **TinyVoice.app** into **Applications**, eject the disk image, and launch the installed app. If you previously selected a model from the build directory, use the menu to select the installed copy in `~/Library/Application Support/TinyVoice/Models/`. The local build is ad hoc signed by default.
+
+Allow **Microphone** access when prompted. For automatic paste, enable TinyVoice under **System Settings → Privacy & Security → Accessibility**. Focus a text field, hold **Control + Option + Space** while speaking, then release. See the [macOS guide](macos/TinyVoice/README.md) for shortcut customization, cleanup, and verification.
 
 ## Use the Go core
 
