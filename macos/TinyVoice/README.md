@@ -33,7 +33,7 @@ Quit any running copy of TinyVoice. Drag **TinyVoice.app** onto **Applications**
 1. Click the microphone in the menu bar. Allow microphone access. For automatic paste, enable TinyVoice under System Settings → Privacy & Security → Accessibility. Reopen the app if macOS requests it.
 2. Check **Clean up speech with Apple Intelligence** to enable on-device editing. It starts off. No dictation goes to a cloud provider. If the model is unavailable, takes longer than three seconds or makes an unexpected change, the menu reports that cleanup was skipped.
 3. Focus a text field. Hold **Control + Option + Space** until recording starts, speak, then release. The icon turns red during capture and changes to a waveform during processing. Use the menu to change shortcut, microphone or model. Recordings stop after five minutes.
-4. If the destination changed or can't be verified, use **Copy transcript**. Paste is attempted once via Command-V. macOS cannot confirm every target accepted it. Use **Copy original** to recover the pre-cleanup text when edits were applied. **Discard transcript**, the next recording or quitting clears the in-memory result. Explicit copies remain on your clipboard.
+4. If the destination changed or can't be verified, use **Copy transcript**. Paste is attempted once via Command-V using your keyboard layout. The previous clipboard is restored only when the destination's accessible text confirms insertion within two seconds and you haven't copied something else. If confirmation is unavailable or delayed, the transcript stays on the clipboard. macOS cannot confirm every target accepted it. Use **Copy original** to recover the pre-cleanup text when edits were applied. **Discard transcript**, the next recording or quitting clears the in-memory result. Explicit copies remain on your clipboard.
 
 ### Shortcuts and toggle mode
 
@@ -50,12 +50,21 @@ go test -race ./...
 go vet ./...
 swiftc -parse-as-library macos/TinyVoice/App/Binding.swift tests/macos/ShortcutTests.swift -o build/shortcut-tests
 build/shortcut-tests
+swiftc -parse-as-library macos/TinyVoice/App/Delivery.swift tests/macos/DeliveryTests.swift -o build/delivery-tests
+build/delivery-tests
 build/TinyVoice.app/Contents/MacOS/TinyVoice --self-test "$PWD/build/Models/ggml-tiny-q5_1.bin" "$PWD/tests/testdata/speech-model-check.pcm"
 python3 tests/macos/check.py
 python3 tests/macos/check.py --apple
 ```
 
 Append --cleanup to the app self-test to require Apple inference. The Python suite exercises the signed worker and simulated failures. Its --apple mode also requires Apple Intelligence and scores 60 synthetic cases using expected words, ignoring capitalization and most punctuation. Fifty are variations on ten templates. This checks regressions, not general recognition accuracy or real-world editing quality.
+
+For live Accessibility checks, compile and run the dedicated UI harness below. It opens its own temporary window to check insertion receipts, unresponsive targets, focus changes and secure fields without touching the clipboard or typing into another app. The runner requires Accessibility permission; exit status 77 means permission was unavailable.
+
+```sh
+swiftc -parse-as-library macos/TinyVoice/App/Delivery.swift tests/macos/DeliveryUITests.swift -o build/delivery-ui-tests
+build/delivery-ui-tests
+```
 
 For a release, manually verify microphone capture and release, cancellation, input removal, switching fields mid-dictation, secure fields, copy recovery and clipboard restoration in TextEdit, a browser and Terminal. Check which shortcuts conflict with other tools.
 

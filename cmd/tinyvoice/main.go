@@ -14,6 +14,22 @@ import (
 	"github.com/kanix0s/tinyvoice"
 )
 
+const (
+	maxTextInputBytes = 65536
+	maxPCMInputBytes  = 300 * 16000 * 2
+)
+
+func readInput(input io.Reader, limit int64) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(input, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("input exceeds %d-byte limit", limit)
+	}
+	return data, nil
+}
+
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "tinyvoice:", err)
@@ -45,7 +61,11 @@ func run() error {
 		input = file
 	}
 	if *text || *pcm {
-		data, err := io.ReadAll(input)
+		limit := int64(maxTextInputBytes)
+		if *pcm {
+			limit = maxPCMInputBytes
+		}
+		data, err := readInput(input, limit)
 		if err != nil {
 			return err
 		}
